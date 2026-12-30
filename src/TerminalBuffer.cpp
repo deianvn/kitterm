@@ -1,6 +1,7 @@
 #include "kitterm/TerminalBuffer.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdlib>
 
 namespace kitterm {
@@ -93,10 +94,25 @@ char TerminalBuffer::mapUnicodeToAscii(std::uint32_t cp) noexcept {
 }
 
 void TerminalBuffer::feed(std::string_view bytes) {
+    if (!bytes.empty()) {
+        const auto nowMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()
+        ).count();
+        lastOutputMs_.store(nowMs, std::memory_order_relaxed);
+    }
     std::lock_guard<std::mutex> lock(mutex_);
     for (const char c : bytes) {
         processByteLocked(c);
     }
+}
+
+bool TerminalBuffer::isActiveRecently(int windowMs) const noexcept {
+    const std::int64_t last = lastOutputMs_.load(std::memory_order_relaxed);
+    if (last <= 0) return false;
+    const auto nowMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()
+    ).count();
+    return (nowMs - last) <= static_cast<std::int64_t>(windowMs);
 }
 
 bool TerminalBuffer::resize(int cols, int rows) {

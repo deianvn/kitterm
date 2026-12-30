@@ -30,6 +30,7 @@ public:
     bool start(const std::string& workingDir = "", const std::string& shellPath = "");
     void stop();
     bool isRunning() const noexcept { return pty_.isRunning(); }
+    bool isBusy() const noexcept { return pty_.isRunning() && buffer_.isActiveRecently(1200); }
 
     bool writeInput(std::string_view data);
     void feedOutput(std::string_view bytes);

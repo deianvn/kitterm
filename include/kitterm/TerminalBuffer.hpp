@@ -2,6 +2,7 @@
 
 #include "kitterm/Color.hpp"
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -45,6 +46,7 @@ public:
 
     bool appCursorKeys() const;
     bool inAltScreen() const;
+    bool isActiveRecently(int windowMs = 1200) const noexcept;
     int cols() const;
     int rows() const;
 
@@ -87,6 +89,7 @@ private:
     std::string csiBuf_;
     std::uint32_t utf8Codepoint_ { 0 };
     int utf8Remaining_ { 0 };
+    std::atomic<std::int64_t> lastOutputMs_ { 0 };
 };
 
 } // namespace kitterm
